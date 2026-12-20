@@ -23,6 +23,21 @@ jobs:
             python3-venv unzip zip zlib1g-dev
           python -m pip install --upgrade pip wheel "Cython<3.0"
           python -m pip install buildozer
+          # Buildozer en son build-tools surumunu secer; onizleme (rc/beta) surumlerini atla.
+          python - <<'PY'
+          import buildozer.targets.android as m
+          p = m.__file__
+          s = open(p, encoding="utf-8").read()
+          old = "            build_tools_versions.append(parse(version))"
+          new = ("            if not any(x in version for x in ('rc', 'beta', 'alpha')):\n"
+                 "                build_tools_versions.append(parse(version))")
+          if old in s:
+              open(p, "w", encoding="utf-8").write(s.replace(old, new))
+              print("buildozer build-tools filtresi uygulandi")
+          else:
+              print("buildozer filtresi zaten yok veya farkli")
+          PY
+          buildozer --version
 
       - name: Buildozer ile APK uret
         run: buildozer -v android debug
