@@ -1,0 +1,21 @@
+# "DERLE" DUGMESI: GitHub'da Actions sekmesi > "APK derle" > "Run workflow"
+name: APK derle
+on:
+  workflow_dispatch:
+
+jobs:
+  derle:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buildozer ile APK uret
+        id: buildozer
+        uses: ArtemSBulgakov/buildozer-action@v1
+        with:
+          command: buildozer android debug
+          buildozer_version: stable
+      - name: APK dosyasini yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: KuranTV-apk
+          path: ${{ steps.buildozer.outputs.filename }}
