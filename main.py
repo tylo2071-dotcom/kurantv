@@ -5,8 +5,9 @@ Python 3.11 + Kivy.  Fare gerekmez.
 
 Tuşlar
   Aşağı / Yukarı : sonraki / önceki bölüm (sayfa başında/sonunda sayfa atlar)
-  1 veya 3       : önceki sayfa      2 veya 4 : sonraki sayfa
-  5 / 6          : yazıyı küçült / büyüt (bölümler yeniden düzenlenir)
+  1 / 2          : önceki / sonraki sayfa
+  3 / 4          : yukarı / aşağı bölüm (ok tuşları gibi)
+  7 / 8          : yazıyı küçült / büyüt (bölümler yeniden düzenlenir)
   0              : sayfa arama (numara yaz, Tamam ya da 1 sn bekle)
   Sol ok         : (aramada) son rakamı sil
   Geri           : (aramada) iptal, (okurken) çıkış - kaldığın yer hatırlanır
@@ -222,8 +223,8 @@ class Okuyucu(FloatLayout):
         self.altyazi.size = (sw, self.alt_h)
         self.altyazi.text_size = self.altyazi.size
         self.altyazi.font_size = int(sh * 0.03)
-        self.altyazi.text = ("Yukarı/Aşağı: bölüm   |   1 veya 3: önceki sayfa   |   2 veya 4: sonraki sayfa   |   "
-                             "5: küçült   |   6: büyüt   |   0: ara")
+        self.altyazi.text = ("1/2: sayfa   |   3/4: yukarı/aşağı bölüm   |   "
+                             "7: küçült   |   8: büyüt   |   0: ara")
         self.durumu_kaydet()
         Clock.unschedule(self.onyukle)
         Clock.schedule_once(self.onyukle, 0.25)
@@ -390,13 +391,17 @@ class Okuyucu(FloatLayout):
         r = rakam(key, cp)
         if r == "0":
             self.ara_ac()
-        elif r in ("1", "3"):
+        elif r == "1":
             self.sayfa_degistir(-1)
-        elif r in ("2", "4"):
+        elif r == "2":
             self.sayfa_degistir(+1)
-        elif r == "5":
+        elif r == "3":
+            self.yukari()
+        elif r == "4":
+            self.asagi()
+        elif r == "7":
             self.yakinlastir(-1)
-        elif r == "6":
+        elif r == "8":
             self.yakinlastir(+1)
         elif key in ASAGI or sc in SC_ASAGI:
             self.asagi()

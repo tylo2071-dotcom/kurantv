@@ -2,8 +2,9 @@ KURAN TV  -  TUM KURAN (604 sayfa + Fatiha)  -  Android TV / TV box, kumanda ile
 
 KUMANDA TUSLARI
   Asagi / Yukari : sonraki / onceki bolum (sayfa sonunda/basinda sayfa atlar)
-  1 veya 3       : onceki sayfa          2 veya 4 : sonraki sayfa
-  5 / 6          : yaziyi kucult / buyut. Ust baslikta "Yazi 4 / 6 (%250)" yazar:
+  1 / 2          : onceki / sonraki sayfa
+  3 / 4          : yukari / asagi bolum (ok tuslari gibi)
+  7 / 8          : yaziyi kucult / buyut. Ust baslikta "Yazi 4 / 6 (%250)" yazar:
                    6 kademeden hangisi ve sayfanin tamami ekrana sigdiginda %100 olmak uzere buyutme orani.
   0              : sayfa ara -> numara yaz; Tamam'a bas ya da 1 sn bekle, kendisi gider.
                    Sol ok: son rakami sil.   Geri: iptal.

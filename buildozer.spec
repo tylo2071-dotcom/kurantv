@@ -5,7 +5,7 @@ package.domain = org.kurantv
 source.dir = .
 source.include_exts = py
 # Sayfa resimleri APK'ya GOMULMEZ (261 MB); ayri "veri.zip" ile USB'den gelir
-source.exclude_dirs = veri, bin, .buildozer, .github, __pycache__
+source.exclude_dirs = veri, bin, .buildozer, .github, __pycache__, .git
 source.exclude_patterns = hazirla.py, *.bat, *.sh, *.zip, *.pdf
 version = 1.0
 
