@@ -8,14 +8,27 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - name: Buildozer ile APK uret
-        id: buildozer
-        uses: ArtemSBulgakov/buildozer-action@v1
+
+      - uses: actions/setup-python@v5
         with:
-          command: buildozer android debug
-          buildozer_version: stable
+          python-version: '3.11'
+
+      - name: Bagimliliklari kur
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake build-essential ccache cmake gettext git \
+            libffi-dev libltdl-dev libssl-dev libtool libncurses-dev \
+            openjdk-17-jdk patch pkg-config python3-setuptools \
+            python3-venv unzip zip zlib1g-dev
+          python -m pip install --upgrade pip wheel "Cython<3.0"
+          python -m pip install buildozer
+
+      - name: Buildozer ile APK uret
+        run: buildozer -v android debug
+
       - name: APK dosyasini yukle
         uses: actions/upload-artifact@v4
         with:
           name: KuranTV-apk
-          path: ${{ steps.buildozer.outputs.filename }}
+          path: bin/*.apk
