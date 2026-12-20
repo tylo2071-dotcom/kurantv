@@ -23,6 +23,7 @@ android.permissions = READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE
 # api=29: Android 11+ kutularda da USB'ye erisim izni eskisi gibi calisir.
 android.minapi = 21
 android.api = 29
+android.build_tools_version = 34.0.0
 android.ndk = 25b
 android.archs = arm64-v8a, armeabi-v7a
 android.accept_sdk_license = True
