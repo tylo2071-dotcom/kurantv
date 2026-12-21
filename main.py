@@ -12,7 +12,7 @@ Tuşlar
   6              : ekranı koyulaştır
   Sağ ok         : programdan çıkış
   0              : sayfa arama alanını açar (kendisi kapanmaz)
-  9              : (aramada) yazılan sayfaya git
+  Aşağı/Yukarı ok: (aramada) yazılan sayfaya git
   Sol ok         : (aramada) son rakamı sil
   Geri           : (aramada) iptal, (okurken) çıkış - kaldığın yer hatırlanır
 """
@@ -323,7 +323,7 @@ class Okuyucu(FloatLayout):
         self.ara_sayi.size = (sw, sh * 0.25)
         self.ara_sayi.text_size = self.ara_sayi.size
         self.ara_bilgi = yaz("", 0.36, 0.06, (0.6, 1, 0.7, 1))
-        yaz("Numarayı yaz  •  9: git  •  Sol ok: sil  •  Geri: iptal", 0.12, 0.035,
+        yaz("Numarayı yaz  •  Aşağı/Yukarı ok: git  •  Sol ok: sil  •  Geri: iptal", 0.12, 0.035,
             (0.75, 0.75, 0.75, 1))
         self.add_widget(self.katman)
         self.ara_yenile()
@@ -369,9 +369,6 @@ class Okuyucu(FloatLayout):
     def ara_tus(self, key, sc, cp):
         r = rakam(key, cp)
         maks = len(str(max(p["no"] for p in self.sayfalar)))
-        if r == "9":                                   # 9: yazılan sayfaya git
-            self.ara_git()
-            return
         if r is not None:
             if len(self.ara_rakamlar) < maks:
                 self.ara_rakamlar += r
@@ -381,8 +378,9 @@ class Okuyucu(FloatLayout):
             self.ara_yenile()
             if OTOMATIK_GIT_SN > 0 and int(self.ara_rakamlar) in self.no_idx:
                 self.ara_zamanlayici = Clock.schedule_once(self.ara_git, OTOMATIK_GIT_SN)
-        elif key in TAMAM or sc in SC_TAMAM:
-            self.ara_git()
+        elif (key in ASAGI or key in YUKARI or sc in SC_ASAGI or sc in SC_YUKARI
+              or key in TAMAM or sc in SC_TAMAM):
+            self.ara_git()                                # aşağı/yukarı ok: sayfaya git
         elif key in SOL or key in SIL or sc in SC_SOL:
             self.ara_rakamlar = self.ara_rakamlar[:-1]       # numaraları sil
             if self.ara_zamanlayici:
