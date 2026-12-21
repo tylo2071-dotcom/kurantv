@@ -8,7 +8,9 @@ KUMANDA TUSLARI
                    6 kademeden hangisi ve sayfanin tamami ekrana sigdiginda %100 olmak uzere buyutme orani.
   0              : sayfa arama alanini acar; kendisi kapanmaz.
                    Numarayi yaz, 9'a bas: sayfaya gider. Sol ok: son rakami sil. Geri: iptal.
-  Geri (okurken) : cikis. Tekrar acinca kaldigin yer (sayfa, bolum, yazi boyutu) hatirlanir.
+  Enter / OK, 3  : ekrani parlaklastirir (goz yormaz).
+  6              : ekrani koyulastirir.
+  Sag ok, Geri   : cikis. Tekrar acinca kaldigin yer (sayfa, bolum, yazi boyutu, parlaklik) hatirlanir.
   Ust baslik: Sure adi | Sayfa | Bolum x / y | Cuz | Yazi kademesi (%).
 
 ADIM 1 - APK'yi yap ("DERLE" DUGMESI)  [bir kez]

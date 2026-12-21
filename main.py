@@ -8,6 +8,9 @@ Tuşlar
   1 / 2          : önceki / sonraki sayfa
   4 / 5          : önceki / sonraki bölüm
   7 / 8          : yazıyı küçült / büyüt (bölümler yeniden düzenlenir)
+  Enter / OK, 3  : ekranı parlaklaştır (göz yormaması için)
+  6              : ekranı koyulaştır
+  Sağ ok         : programdan çıkış
   0              : sayfa arama alanını açar (kendisi kapanmaz)
   9              : (aramada) yazılan sayfaya git
   Sol ok         : (aramada) son rakamı sil
@@ -47,12 +50,15 @@ ONBELLEK_MAX = 40            # bellekte tutulan satır resmi sayısı (eski kutu
 YUKARI = {273, 1073741906}
 ASAGI = {274, 1073741905}
 SOL = {276, 1073741904}
+SAG = {277, 1073741903}
 TAMAM = {13, 271, 1073741912, 1073741925, 23}     # Enter, keypad enter, SELECT, DPAD merkez
 GERI = {27, 1073742094}                            # ESC / Android Geri
 SIL = {8, 127}
 SAYFA_YUKARI = {280, 1073741899}                   # kumandada CH+/PgUp varsa
 SAYFA_ASAGI = {281, 1073741902}
-SC_YUKARI, SC_ASAGI, SC_SOL, SC_TAMAM = {82}, {81}, {80}, {40, 88, 119}
+SC_YUKARI, SC_ASAGI, SC_SOL, SC_SAG, SC_TAMAM = {82}, {81}, {80}, {79}, {40, 88, 119}
+KARANLIK_ADIM = 0.08                          # her basışta parlaklık adımı
+KARANLIK_MAX = 0.72                           # en koyu hal (yazı yine okunur)
 
 
 def rakam(key, codepoint):
@@ -102,6 +108,7 @@ class Okuyucu(FloatLayout):
         self.sayfa_i = self.no_idx.get(durum.get("sayfa"), 0)
         self.ilk_satir = int(durum.get("satir", 0))
         self.yazi = int(durum.get("yazi", mantik.VARSAYILAN_SATIR))
+        self.karanlik = max(0.0, min(KARANLIK_MAX, float(durum.get("karanlik", 0.0))))
 
         self.ara_acik = False
         self.ara_rakamlar = ""
@@ -132,7 +139,7 @@ class Okuyucu(FloatLayout):
             p = self.sayfalar[self.sayfa_i]
             with open(self.durum_yolu, "w", encoding="utf-8") as f:
                 json.dump({"sayfa": p["no"], "satir": self.bolumler[self.bolum][0],
-                           "yazi": self.kapasite_hedef}, f)
+                           "yazi": self.kapasite_hedef, "karanlik": round(self.karanlik, 3)}, f)
         except Exception:
             pass
 
@@ -205,6 +212,12 @@ class Okuyucu(FloatLayout):
             Color(0.10, 0.10, 0.10, 1)
             Rectangle(pos=(self.x, self.y), size=(sw, self.alt_h))
 
+        # parlaklık: içeriğin ve yazıların üstüne yarı saydam siyah katman
+        self.canvas.after.clear()
+        with self.canvas.after:
+            Color(0, 0, 0, self.karanlik)
+            Rectangle(pos=self.pos, size=self.size)
+
         self.baslik.pos = (self.x, self.top - self.ust_h)
         self.baslik.size = (sw, self.ust_h)
         oran = int(round(100.0 * self.kademeler[self.kademe][0] / self.kademeler[0][0]))
@@ -224,8 +237,8 @@ class Okuyucu(FloatLayout):
         self.altyazi.size = (sw, self.alt_h)
         self.altyazi.text_size = self.altyazi.size
         self.altyazi.font_size = int(sh * 0.03)
-        self.altyazi.text = ("1/2: sayfa   |   4/5: önceki/sonraki bölüm   |   "
-                             "7: küçült   |   8: büyüt   |   0: ara")
+        self.altyazi.text = ("1/2: sayfa   |   4/5: bölüm   |   7/8: küçült/büyüt   |   "
+                             "0: ara   |   OK/6: parlaklık   |   Sağ ok: çıkış")
         self.durumu_kaydet()
         Clock.unschedule(self.onyukle)
         Clock.schedule_once(self.onyukle, 0.25)
@@ -277,6 +290,15 @@ class Okuyucu(FloatLayout):
         self.kademe = yeni
         self.yazi = self.kapasite_hedef
         self.bolumleri_kur(yer)
+        self.ciz()
+
+    def parlaklik_degistir(self, yon):
+        """yon=-1 parlaklaştır (karanlık azalır), yon=+1 koyulaştır."""
+        yeni = round(self.karanlik + yon * KARANLIK_ADIM, 3)
+        yeni = max(0.0, min(KARANLIK_MAX, yeni))
+        if yeni == self.karanlik:
+            return
+        self.karanlik = yeni
         self.ciz()
 
     # ------------------------------------------------------------ arama
@@ -407,6 +429,10 @@ class Okuyucu(FloatLayout):
             self.yakinlastir(-1)
         elif r == "8":
             self.yakinlastir(+1)
+        elif r == "6":
+            self.parlaklik_degistir(+1)                   # koyulaştır
+        elif r == "3":
+            self.parlaklik_degistir(-1)                   # parlaklaştır
         elif key in ASAGI or sc in SC_ASAGI:
             self.asagi()
         elif key in YUKARI or sc in SC_YUKARI:
@@ -415,6 +441,11 @@ class Okuyucu(FloatLayout):
             self.sayfa_degistir(+1)
         elif key in SAYFA_YUKARI:
             self.sayfa_degistir(-1)
+        elif key in TAMAM or sc in SC_TAMAM:
+            self.parlaklik_degistir(-1)                   # OK / Enter: parlaklaştır
+        elif key in SAG or sc in SC_SAG:
+            self.durumu_kaydet()
+            App.get_running_app().stop()                  # sağ ok: çıkış
         elif key in GERI:
             self.durumu_kaydet()
             App.get_running_app().stop()
