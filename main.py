@@ -6,9 +6,10 @@ Python 3.11 + Kivy.  Fare gerekmez.
 Tuşlar
   Aşağı / Yukarı : sonraki / önceki bölüm (sayfa başında/sonunda sayfa atlar)
   1 / 2          : önceki / sonraki sayfa
-  3 / 4          : yukarı / aşağı bölüm (ok tuşları gibi)
+  4 / 5          : önceki / sonraki bölüm
   7 / 8          : yazıyı küçült / büyüt (bölümler yeniden düzenlenir)
-  0              : sayfa arama (numara yaz, Tamam ya da 1 sn bekle)
+  0              : sayfa arama alanını açar (kendisi kapanmaz)
+  9              : (aramada) yazılan sayfaya git
   Sol ok         : (aramada) son rakamı sil
   Geri           : (aramada) iptal, (okurken) çıkış - kaldığın yer hatırlanır
 """
@@ -39,7 +40,7 @@ from kivy.uix.label import Label                # noqa: E402
 import mantik                                   # noqa: E402
 
 KLASOR = os.path.dirname(os.path.abspath(__file__))
-OTOMATIK_GIT_SN = 1.0        # arama: son rakamdan bu kadar sn sonra sayfaya git (0 = kapalı)
+OTOMATIK_GIT_SN = 0          # arama: otomatik gitme kapalı; sayfaya 9 ile gidilir
 ONBELLEK_MAX = 40            # bellekte tutulan satır resmi sayısı (eski kutular için düşük)
 
 # ---- tuş kodları (Kivy + ham SDL + Android kumanda) ------------------------------
@@ -223,7 +224,7 @@ class Okuyucu(FloatLayout):
         self.altyazi.size = (sw, self.alt_h)
         self.altyazi.text_size = self.altyazi.size
         self.altyazi.font_size = int(sh * 0.03)
-        self.altyazi.text = ("1/2: sayfa   |   3/4: yukarı/aşağı bölüm   |   "
+        self.altyazi.text = ("1/2: sayfa   |   4/5: önceki/sonraki bölüm   |   "
                              "7: küçült   |   8: büyüt   |   0: ara")
         self.durumu_kaydet()
         Clock.unschedule(self.onyukle)
@@ -300,7 +301,7 @@ class Okuyucu(FloatLayout):
         self.ara_sayi.size = (sw, sh * 0.25)
         self.ara_sayi.text_size = self.ara_sayi.size
         self.ara_bilgi = yaz("", 0.36, 0.06, (0.6, 1, 0.7, 1))
-        yaz("Numarayı yaz  •  Tamam: git  •  Sol ok: sil  •  Geri: iptal", 0.12, 0.035,
+        yaz("Numarayı yaz  •  9: git  •  Sol ok: sil  •  Geri: iptal", 0.12, 0.035,
             (0.75, 0.75, 0.75, 1))
         self.add_widget(self.katman)
         self.ara_yenile()
@@ -346,6 +347,9 @@ class Okuyucu(FloatLayout):
     def ara_tus(self, key, sc, cp):
         r = rakam(key, cp)
         maks = len(str(max(p["no"] for p in self.sayfalar)))
+        if r == "9":                                   # 9: yazılan sayfaya git
+            self.ara_git()
+            return
         if r is not None:
             if len(self.ara_rakamlar) < maks:
                 self.ara_rakamlar += r
@@ -395,10 +399,10 @@ class Okuyucu(FloatLayout):
             self.sayfa_degistir(-1)
         elif r == "2":
             self.sayfa_degistir(+1)
-        elif r == "3":
-            self.yukari()
         elif r == "4":
-            self.asagi()
+            self.yukari()                                 # önceki bölüm
+        elif r == "5":
+            self.asagi()                                  # sonraki bölüm
         elif r == "7":
             self.yakinlastir(-1)
         elif r == "8":
