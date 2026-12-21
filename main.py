@@ -12,14 +12,13 @@ Tuşlar
   6              : ekranı koyulaştır
   Sağ ok         : programdan çıkış
   0              : sayfa arama alanını açar (kendisi kapanmaz)
-  Aşağı/Yukarı ok: (aramada) yazılan sayfaya git
-  Sol ok         : (aramada) son rakamı sil
+  0 uzun bas     : çıkış (arama açıkken de çıkar)
   Geri           : (aramada) iptal, (okurken) çıkış - kaldığın yer hatırlanır
 """
-import json
 import os
-import threading
+import json
 import time
+import threading
 import zipfile
 from collections import OrderedDict
 
@@ -43,7 +42,10 @@ from kivy.uix.label import Label                # noqa: E402
 import mantik                                   # noqa: E402
 
 KLASOR = os.path.dirname(os.path.abspath(__file__))
-OTOMATIK_GIT_SN = 0          # arama: otomatik gitme kapalı; sayfaya 9 ile gidilir
+OTOMATIK_GIT_SN = 0          # eski yer tutucu (artık kullanılıyor değil)
+ARAMA_BEKLEME_SN = 2.0       # aramada: son rakmadan sonra bu süre beklenir, sonra git
+ZIRO_UZUN_Sn = 3.0           # 0'a basılı tutma süresi: kısa ise arama açar, uzun ise çıkar
+ZIRO_UZUN = {48}
 ONBELLEK_MAX = 40            # bellekte tutulan satır resmi sayısı (eski kutular için düşük)
 
 # ---- tuş kodları (Kivy + ham SDL + Android kumanda) ------------------------------
@@ -115,6 +117,8 @@ class Okuyucu(FloatLayout):
         self.ara_zamanlayici = None
         self.katman = None
         self._son_tus = (None, 0.0)
+        self._ziro = (False, 0.0, 0)          # (basili, basilan_zaman, say)
+        self._ziro_bas = 0.0
 
         self.baslik = Label(markup=True, color=(1, 1, 1, 1), halign="center", valign="middle",
                             size_hint=(None, None))
@@ -304,6 +308,8 @@ class Okuyucu(FloatLayout):
     # ------------------------------------------------------------ arama
     def ara_ac(self):
         self.ara_acik, self.ara_rakamlar = True, ""
+        self._ziro = (False, 0.0, 0)
+        self._ziro_bas = 0.0
         sw, sh = self.size
         self.katman = FloatLayout(size=self.size, pos=self.pos)
         with self.katman.canvas.before:
@@ -323,7 +329,7 @@ class Okuyucu(FloatLayout):
         self.ara_sayi.size = (sw, sh * 0.25)
         self.ara_sayi.text_size = self.ara_sayi.size
         self.ara_bilgi = yaz("", 0.36, 0.06, (0.6, 1, 0.7, 1))
-        yaz("Numarayı yaz  •  Aşağı/Yukarı ok: git  •  Sol ok: sil  •  Geri: iptal", 0.12, 0.035,
+        yaz("Numarayı yaz  •  2 saniye bekle: sayfaya git  •  0 uzun bas: çık", 0.12, 0.03,
             (0.75, 0.75, 0.75, 1))
         self.add_widget(self.katman)
         self.ara_yenile()
@@ -358,6 +364,8 @@ class Okuyucu(FloatLayout):
             self.ara_zamanlayici = None
         if not self.ara_rakamlar:
             return
+        if self.ara_zamanlayici:                      # kullanıcı yazmaya devam ediyor
+            return
         i = self.no_idx.get(int(self.ara_rakamlar))
         if i is None:
             return                                   # geçersiz: gitme, kullanıcı düzeltsin
@@ -365,6 +373,12 @@ class Okuyucu(FloatLayout):
         self.sayfa_i = i
         self.bolumleri_kur(0)
         self.ciz()
+
+    def _ara_bit(self, dt):
+        """2 saniye boyunca rakam değişmediyse sayfaya git."""
+        self.ara_zamanlayici = None
+        if self.ara_acik and self.ara_rakamlar:
+            self.ara_git()
 
     def ara_tus(self, key, sc, cp):
         r = rakam(key, cp)
@@ -376,10 +390,10 @@ class Okuyucu(FloatLayout):
                 self.ara_zamanlayici.cancel()
                 self.ara_zamanlayici = None
             self.ara_yenile()
-            if OTOMATIK_GIT_SN > 0 and int(self.ara_rakamlar) in self.no_idx:
-                self.ara_zamanlayici = Clock.schedule_once(self.ara_git, OTOMATIK_GIT_SN)
+            self.ara_zamanlayici = Clock.schedule_once(self._ara_bit, ARAMA_BEKLEME_SN)
         elif (key in ASAGI or key in YUKARI or sc in SC_ASAGI or sc in SC_YUKARI
               or key in TAMAM or sc in SC_TAMAM):
+            self.ara_zamanlayici = None
             self.ara_git()                                # aşağı/yukarı ok: sayfaya git
         elif key in SOL or key in SIL or sc in SC_SOL:
             self.ara_rakamlar = self.ara_rakamlar[:-1]       # numaraları sil
@@ -388,13 +402,13 @@ class Okuyucu(FloatLayout):
                 self.ara_zamanlayici = None
             self.ara_yenile()
         elif key in GERI:
+            self.ara_zamanlayici = None
             if self.ara_rakamlar:
                 self.ara_rakamlar = ""
                 self.ara_yenile()
             else:
                 self.ara_kapat()
 
-    # ------------------------------------------------------------- tuşlar
     def tus_klavye(self, win, key, sc, cp, mod):
         # on_key_down zaten işledi; yalnız Android Geri tuşu bazen sadece buraya gelir
         if key in GERI:
@@ -409,11 +423,27 @@ class Okuyucu(FloatLayout):
         if self._son_tus[0] == key and simdi - self._son_tus[1] < 0.008:
             return True                                      # aynı tuşun çift gelmesini engelle
         self._son_tus = (key, simdi)
+        if key in ZIRO_UZUN:
+            if not self._ziro[0]:
+                if self.ara_acik:                            # arama açıkken 0 uzun bas: çık
+                    self.durumu_kaydet()
+                    App.get_running_app().stop()
+                self._ziro = (True, simdi, 1)
+                self._ziro_bas = simdi
+                return True
+            self._ziro = (False, 0.0, 0)
+            if simdi - self._ziro_bas < ZIRO_UZUN_Sn:
+                self.ara_ac()                                # kısa basış: arama aç
+            else:
+                self.durumu_kaydet()
+                App.get_running_app().stop()                  # uzun basış: çık
+            return True
         if self.ara_acik:
             self.ara_tus(key, sc, cp)
             return True
         r = rakam(key, cp)
-        if r == "0":
+        if r == "0" and key != 48:
+            self._ziro = (False, 0.0, 0)
             self.ara_ac()
         elif r == "1":
             self.sayfa_degistir(-1)
@@ -450,7 +480,6 @@ class Okuyucu(FloatLayout):
         else:
             return False
         return True
-
 
 YOK_MESAJI = ("Kuran sayfa verisi bulunamadı.\n\n"
               "veri.zip dosyasını USB belleğin ana klasörüne koyup kutuya takın.\n"
